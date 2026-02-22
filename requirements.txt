@@ -1,0 +1,8 @@
+streamlit
+transformers
+torch
+accelerate
+sentencepiece
+hf_transfer
+bitsandbytes
+protobuf
