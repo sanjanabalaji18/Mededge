@@ -15,6 +15,8 @@ MODEL_NAME = "google/medgemma-1.5-4b-it"
 
 # Check for Hugging Face token in environment
 hf_token = os.getenv("HF_TOKEN")
+if hf_token:
+    hf_token = hf_token.strip()
 
 def load_model():
     print(f"Loading official MedGemma model: {MODEL_NAME} on {device}...")
@@ -24,7 +26,7 @@ def load_model():
     except Exception as e:
         if "gated" in str(e).lower() or "401" in str(e):
             print("\n" + "="*50)
-            print("❌ COMPETITION REQUIREMENT: MEDGEMMA ACCESS NEEDED")
+            print(" COMPETITION REQUIREMENT: MEDGEMMA ACCESS NEEDED")
             print(f"To use {MODEL_NAME}, you must:")
             print(f"1. Accept license at: https://huggingface.co/{MODEL_NAME}")
             print("2. Set HF_TOKEN environment variable (Space Secret) or run `huggingface-cli login`")
@@ -44,13 +46,18 @@ def load_model():
         quantization_config = None
         print("BitsAndBytes not found. Loading model in float16...")
 
-    # Load model with optimizations
+# Load model with optimizations
+    print(f"Loading {MODEL_NAME} in bfloat16...")
+    
     model = AutoModelForCausalLM.from_pretrained(
         MODEL_NAME,
-        torch_dtype=torch.float16 if device != "cpu" else torch.float32,
+        torch_dtype=torch.bfloat16, # Native for Gemma, faster than float32
         device_map="auto",
         token=hf_token,
-        quantization_config=quantization_config if device != "cpu" else None
+        low_cpu_mem_usage=True,     # Critical for 16GB RAM constraints
+        trust_remote_code=False,
+        quantization_config=quantization_config if device != "cpu" else None,
+        attn_implementation="sdpa"  # Fast attention for modern hardware
     )
     
     print("Model loaded successfully.")
